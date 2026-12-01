@@ -8,16 +8,17 @@ import {
   ShieldCheck,
   TriangleAlert,
   UsersRound,
-} from 'lucide-react';
-import { useEffect, useMemo, useReducer } from 'react';
-import EventLog from './components/EventLog';
-import ReplacementPanel from './components/ReplacementPanel';
-import ShiftCard from './components/ShiftCard';
-import { DEMO_DATE_LABEL, DISTRICTS, WORKERS } from './data/seed';
-import { findReplacements } from './domain/replacement';
-import { loadState, saveState } from './storage';
-import { reducer } from './state';
-import type { Context } from './types';
+} from "lucide-react";
+import { Fragment, useEffect, useMemo, useReducer, useRef } from "react";
+import EventLog from "./components/EventLog";
+import ReplacementPanel from "./components/ReplacementPanel";
+import ShiftCard from "./components/ShiftCard";
+import { DEMO_DATE_LABEL, DISTRICTS, WORKERS } from "./data/seed";
+import { findReplacements } from "./domain/replacement";
+import { loadState, saveState } from "./storage";
+import { reducer } from "./state";
+import type { Context } from "./types";
+import { useMediaQuery } from "./useMediaQuery";
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
@@ -25,6 +26,18 @@ export default function App() {
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // On narrow screens the panel is shown right under the selected shift card.
+  const isMobile = useMediaQuery("(max-width: 900px)");
+  const inlinePanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isMobile) {
+      inlinePanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [isMobile, state.selectedShiftId]);
 
   const ctx: Context = useMemo(
     () => ({
@@ -40,15 +53,29 @@ export default function App() {
   const results = useMemo(() => {
     const map = new Map<string, ReturnType<typeof findReplacements>>();
     for (const shift of state.shifts) {
-      if (shift.status === 'needs_cover') map.set(shift.id, findReplacements(shift, ctx));
+      if (shift.status === "needs_cover")
+        map.set(shift.id, findReplacements(shift, ctx));
     }
     return map;
   }, [state.shifts, ctx]);
 
-  const selected = state.shifts.find((s) => s.id === state.selectedShiftId) ?? null;
-  const needCover = state.shifts.filter((s) => s.status === 'needs_cover').length;
+  const selected =
+    state.shifts.find((s) => s.id === state.selectedShiftId) ?? null;
+
+  const panel = (
+    <ReplacementPanel
+      shift={selected}
+      result={selected ? (results.get(selected.id) ?? null) : null}
+      ctx={ctx}
+      dispatch={dispatch}
+    />
+  );
+
+  const needCover = state.shifts.filter(
+    (s) => s.status === "needs_cover",
+  ).length;
   const handled = state.shifts.filter(
-    (s) => s.status === 'covered' || s.status === 'escalated',
+    (s) => s.status === "covered" || s.status === "escalated",
   ).length;
   const working = WORKERS.length - state.absentWorkerIds.length;
 
@@ -81,10 +108,15 @@ export default function App() {
             </p>
             <h1>{DEMO_DATE_LABEL}</h1>
             <p className="muted intro-text">
-              Kun työntekijä sairastuu, näet heti kuka voi ottaa vuoron ja miksi muut eivät voi.
+              Kun työntekijä sairastuu, näet heti kuka voi ottaa vuoron ja miksi
+              muut eivät voi.
             </p>
           </div>
-          <button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'reset' })}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => dispatch({ type: "reset" })}
+          >
             <RotateCcw size={16} aria-hidden="true" />
             Nollaa demodata
           </button>
@@ -93,8 +125,9 @@ export default function App() {
         <p className="note">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>
-            <strong>Demoympäristö.</strong> Kaikki työntekijät ja asiakkaat ovat kuvitteellisia. Ei
-            yhteyksiä oikeisiin järjestelmiin, viestejä ei lähetetä.
+            <strong>Demoympäristö.</strong> Kaikki työntekijät ja asiakkaat ovat
+            kuvitteellisia. Ei yhteyksiä oikeisiin järjestelmiin, viestejä ei
+            lähetetä.
           </span>
         </p>
 
@@ -129,7 +162,9 @@ export default function App() {
             </div>
           </div>
           <div className="summary-item">
-            <span className={`summary-icon ${needCover > 0 ? 'orange' : 'green'}`}>
+            <span
+              className={`summary-icon ${needCover > 0 ? "orange" : "green"}`}
+            >
               {needCover > 0 ? (
                 <TriangleAlert size={20} aria-hidden="true" />
               ) : (
@@ -149,26 +184,27 @@ export default function App() {
             <h2 id="shifts-title">Päivän vuorot</h2>
             <div className="shift-list">
               {state.shifts.map((shift) => (
-                <ShiftCard
-                  key={shift.id}
-                  shift={shift}
-                  ctx={ctx}
-                  stuck={results.get(shift.id)?.candidates.length === 0}
-                  selected={shift.id === state.selectedShiftId}
-                  onReportAbsence={(workerId) => dispatch({ type: 'reportAbsence', workerId })}
-                  onOpen={(shiftId) => dispatch({ type: 'select', shiftId })}
-                />
+                <Fragment key={shift.id}>
+                  <ShiftCard
+                    shift={shift}
+                    ctx={ctx}
+                    stuck={results.get(shift.id)?.candidates.length === 0}
+                    selected={shift.id === state.selectedShiftId}
+                    onReportAbsence={(workerId) =>
+                      dispatch({ type: "reportAbsence", workerId })
+                    }
+                    onOpen={(shiftId) => dispatch({ type: "select", shiftId })}
+                  />
+                  {isMobile && shift.id === state.selectedShiftId && (
+                    <div ref={inlinePanelRef}>{panel}</div>
+                  )}
+                </Fragment>
               ))}
             </div>
           </section>
 
           <aside className="side">
-            <ReplacementPanel
-              shift={selected}
-              result={selected ? (results.get(selected.id) ?? null) : null}
-              ctx={ctx}
-              dispatch={dispatch}
-            />
+            {!isMobile && panel}
             <EventLog entries={state.log} ctx={ctx} />
           </aside>
         </div>
@@ -176,8 +212,8 @@ export default function App() {
         <p className="bottom-note">
           <Info size={16} aria-hidden="true" />
           <span>
-            Matka-ajat ovat arvio kaupunginosien koordinaateista (8 min + 2,5 min/km), eivät oikeita
-            reittejä.
+            Matka-ajat ovat arvio kaupunginosien koordinaateista (8 min + 2,5
+            min/km), eivät oikeita reittejä.
           </span>
         </p>
       </main>

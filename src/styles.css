@@ -546,6 +546,28 @@ button:focus-visible {
   border-bottom: 1px solid #f0f2f5;
 }
 
+.panel-head .tag {
+  margin-right: auto;
+}
+
+.panel-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panel-close:hover {
+  background: var(--navy-soft);
+}
 .kicker {
   color: var(--muted);
   font-size: 11px;
