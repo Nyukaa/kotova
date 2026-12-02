@@ -49,8 +49,9 @@ Kuvat ovat demon oikeasta käyttöliittymästä. Kaikki data on kuvitteellista.
   <img src="docs/screenshots/05-mobiili.png" alt="Demon mobiilinäkymä" width="280"><br>
   <sub>Mobiilinäkymä.</sub>
 </p>
+
 ## Tekninen toteutus
- 
+
 - **React, TypeScript, Vite.** Tutut teknologiat, joilla demo oli nopea toteuttaa ja julkaista Vercelissä.
 - **localStorage, ei taustapalvelua eikä tietokantaa.** Demo toimii ilman asennuksia. Jatkokehityksessä data siirrettäisiin rajapinnan ja PostgreSQL-tietokannan taakse.
 - **Sijaisen haku:** puhdas funktio (`src/domain/replacement.ts`), erillään käyttöliittymästä, joten sitä voi testata ilman käyttöliittymää.
