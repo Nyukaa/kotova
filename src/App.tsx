@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   UsersRound,
 } from "lucide-react";
-import { Fragment, useEffect, useMemo, useReducer, useRef } from "react";
+import { Fragment, useEffect, useReducer } from "react";
 import EventLog from "./components/EventLog";
 import ReplacementPanel from "./components/ReplacementPanel";
 import ShiftCard from "./components/ShiftCard";
@@ -29,35 +29,20 @@ export default function App() {
 
   // On narrow screens the panel is shown right under the selected shift card.
   const isMobile = useMediaQuery("(max-width: 900px)");
-  const inlinePanelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isMobile) {
-      inlinePanelRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }
-  }, [isMobile, state.selectedShiftId]);
 
-  const ctx: Context = useMemo(
-    () => ({
-      workers: WORKERS,
-      districts: DISTRICTS,
-      shifts: state.shifts,
-      absentWorkerIds: state.absentWorkerIds,
-    }),
-    [state.shifts, state.absentWorkerIds],
-  );
+  const ctx: Context = {
+    workers: WORKERS,
+    districts: DISTRICTS,
+    shifts: state.shifts,
+    absentWorkerIds: state.absentWorkerIds,
+  };
 
   // Replacement search for every open shift, so the list can flag the stuck ones.
-  const results = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof findReplacements>>();
-    for (const shift of state.shifts) {
-      if (shift.status === "needs_cover")
-        map.set(shift.id, findReplacements(shift, ctx));
-    }
-    return map;
-  }, [state.shifts, ctx]);
+  const results = new Map<string, ReturnType<typeof findReplacements>>();
+  for (const shift of state.shifts) {
+    if (shift.status === "needs_cover")
+      results.set(shift.id, findReplacements(shift, ctx));
+  }
 
   const selected =
     state.shifts.find((s) => s.id === state.selectedShiftId) ?? null;
@@ -196,7 +181,7 @@ export default function App() {
                     onOpen={(shiftId) => dispatch({ type: "select", shiftId })}
                   />
                   {isMobile && shift.id === state.selectedShiftId && (
-                    <div ref={inlinePanelRef}>{panel}</div>
+                    <div>{panel}</div>
                   )}
                 </Fragment>
               ))}
